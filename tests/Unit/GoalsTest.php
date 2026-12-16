@@ -60,7 +60,7 @@ final class GoalsTest extends TestCase
     public function testAnAdministratorOpensAGoal(): void
     {
         $this->guilds->promote($this->guild, $this->member('2'), $this->founder);
-        $deadline = new DateTimeImmutable('2027-01-01 00:00:00');
+        $deadline = new DateTimeImmutable('2027-01-01 00:00:00 UTC');
 
         $goal = $this->goals->open('december', $this->guild, 'Play 200 games', 200, $this->member('2'), $deadline);
 
@@ -84,7 +84,7 @@ final class GoalsTest extends TestCase
     public function testTheOpenGoalsOfAGuildAreBounded(): void
     {
         $this->goals->open('a', $this->guild, 'A', 10, $this->founder);
-        $this->goals->open('b', $this->guild, 'B', 10, $this->founder, new DateTimeImmutable('2026-12-01 11:00:00'));
+        $this->goals->open('b', $this->guild, 'B', 10, $this->founder, new DateTimeImmutable('2026-12-01 11:00:00 UTC'));
 
         $this->assertRefused(Refusal::TooManyGoals, fn (): Goal => $this->goals->open('c', $this->guild, 'C', 10, $this->founder));
 
@@ -173,6 +173,18 @@ final class GoalsTest extends TestCase
         $this->assertRefused(Refusal::NotMember, fn (): GoalProgress => $this->goals->contribute('k', $this->member('3'), 1));
     }
 
+    public function testAFormerMemberReplayingAKeyIsRefusedAndReadsNothing(): void
+    {
+        $this->goals->open('k', $this->guild, 'Goal', 10, $this->founder);
+        $this->goals->contribute('k', $this->member('3'), 4, 'game:1');
+
+        $this->guilds->leave($this->guild, $this->member('3'));
+
+        $this->assertRefused(Refusal::NotMember, fn (): GoalProgress => $this->goals->contribute('k', $this->member('3'), 4, 'game:1'));
+        $this->assertRefused(Refusal::NotMember, fn (): GoalProgress => $this->goals->contribute('k', $this->member('9'), 4, 'game:1'));
+        self::assertSame(4, $this->goals->progress('k')->points);
+    }
+
     public function testAMemberWhoLeavesKeepsTheirPointsInTheGuild(): void
     {
         $this->goals->open('k', $this->guild, 'Goal', 10, $this->founder);
@@ -185,7 +197,7 @@ final class GoalsTest extends TestCase
 
     public function testAGoalTakesNoContributionAtItsDeadline(): void
     {
-        $this->goals->open('k', $this->guild, 'Goal', 10, $this->founder, new DateTimeImmutable('2026-12-01 12:00:00'));
+        $this->goals->open('k', $this->guild, 'Goal', 10, $this->founder, new DateTimeImmutable('2026-12-01 12:00:00 UTC'));
         $this->clock->modify('+1 hour 59 minutes 59 seconds');
         $this->goals->contribute('k', $this->member('2'), 1);
 

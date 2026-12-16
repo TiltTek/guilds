@@ -1,8 +1,25 @@
 # Changelog
 
+[Français](CHANGELOG.fr.md)
+
 All notable changes to `tilttek/guilds` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
+
+## 0.1.1-alpha - 2026-12-16
+
+### Changed
+
+- Requires `tilttek/quests` 0.4, the minor version published on 2026-12-15, and no earlier one.
+- The development requirements take `tilttek/leaderboards` 0.3, the minor version published on 2026-12-15, and no
+  earlier one.
+
+### Security
+
+- `Goals::contribute()` checks membership before giving back a contribution already counted under its key: a former
+  member, or anyone else, replaying a known key is refused (`Refusal::NotMember`) and no longer reads the goal's
+  total and contributors; a member's replay still answers once the goal is over (audit T-89).
+- Requires `tilttek/quests` 0.5.0-alpha, its latest security release; earlier versions are no longer accepted.
 
 ## 0.1.0-alpha - 2026-11-26
 
